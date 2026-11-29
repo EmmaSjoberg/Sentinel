@@ -18,6 +18,31 @@ STATIC_FILES = {
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+
+    # Shared JavaScript modules
+    "/js/config.js": ("js/config.js", "text/javascript"),
+    "/js/state.js": ("js/state.js", "text/javascript"),
+    "/js/api.js": ("js/api.js", "text/javascript"),
+    "/js/utils.js": ("js/utils.js", "text/javascript"),
+    "/js/components.js": ("js/components.js", "text/javascript"),
+    "/js/filters.js": ("js/filters.js", "text/javascript"),
+
+    # Page modules
+    "/js/pages/overview.js": (
+        "js/pages/overview.js", "text/javascript"
+    ),
+    "/js/pages/cases.js": (
+        "js/pages/cases.js", "text/javascript"
+    ),
+    "/js/pages/events.js": (
+        "js/pages/events.js", "text/javascript"
+    ),
+    "/js/pages/rules.js": (
+        "js/pages/rules.js", "text/javascript"
+    ),
+    "/js/pages/administration.js": (
+        "js/pages/administration.js", "text/javascript"
+    ),
 }
 
 
