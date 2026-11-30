@@ -1,5 +1,7 @@
+
 """Persistent local demo and application coordination."""
 
+from dataclasses import asdict
 from pathlib import Path
 
 from .analyzer import Event
@@ -25,6 +27,7 @@ from .services.event_service import EventService
 from .services.alert_service import AlertService
 from .services.rule_service import RuleService
 from .services.dashboard_service import DashboardService
+from .services.report_service import ReportService
 
 
 class Store:
@@ -66,6 +69,8 @@ class Store:
             self.rule_repository,
             self.audit_repository,
         )
+
+        self.report_service = ReportService()
 
         self.initialize_database()
 
@@ -197,6 +202,53 @@ class Store:
 
     def update_rule(self, db, data: dict) -> str | None:
         return self.rule_service.update_rule(db, data)
+
+    # Generate a PDF report for an existing security case
+    def generate_incident_report(
+        self,
+        alert_id: str,
+    ) -> bytes:
+
+        self.alert_service.validate_alert_id(alert_id)
+
+        with self.connect() as db:
+            db.execute("BEGIN")
+
+            alert = next(
+                (
+                    item
+                    for item in self.alerts(db)
+                    if item["id"] == alert_id
+                ),
+                None,
+            )
+
+            if alert is None:
+                raise ValueError("Unknown alert")
+
+            related_events = [
+                event
+                for event in self.events(db)
+                if event.ip_address == alert["ip_address"]
+            ]
+
+            related_events.sort(
+                key=lambda event: event.timestamp,
+                reverse=True,
+            )
+
+            serialized_events = [
+                {
+                    **asdict(event),
+                    "timestamp": event.timestamp.isoformat(),
+                }
+                for event in related_events[:10]
+            ]
+
+        return self.report_service.generate_incident_report(
+            alert,
+            serialized_events,
+        )
 
     # Restore the original demonstration environment
     def reset_demo(self, db, data: dict) -> str:

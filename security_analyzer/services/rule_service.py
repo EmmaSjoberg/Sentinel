@@ -1,3 +1,4 @@
+
 """Business logic for detection rule management."""
 
 from ..config import (
@@ -25,17 +26,32 @@ class RuleService:
         threshold: int,
         minutes: int,
     ):
-        if name not in RULES:
-            raise ValueError("Invalid rule settings")
+        if not isinstance(name, str) or name not in RULES:
+            raise ValueError("Invalid rule name")
+
+        if type(threshold) is not int:
+            raise ValueError("Threshold must be an integer")
+
+        if type(minutes) is not int:
+            raise ValueError("Minutes must be an integer")
 
         if not 1 <= threshold <= MAX_RULE_THRESHOLD:
-            raise ValueError("Invalid rule settings")
+            raise ValueError(
+                f"Threshold must be between 1 and "
+                f"{MAX_RULE_THRESHOLD}"
+            )
 
         if not 1 <= minutes <= MAX_RULE_MINUTES:
-            raise ValueError("Invalid rule settings")
+            raise ValueError(
+                f"Minutes must be between 1 and "
+                f"{MAX_RULE_MINUTES}"
+            )
 
         if name == "Repeated failed logins" and threshold < 2:
-            raise ValueError("Invalid rule settings")
+            raise ValueError(
+                "Repeated failed logins requires "
+                "a threshold of at least 2"
+            )
 
     @staticmethod
     def describe_rule_changes(
@@ -89,9 +105,23 @@ class RuleService:
         db,
         data: dict,
     ) -> str | None:
+
+        if not isinstance(data, dict):
+            raise ValueError("Rule settings must be an object")
+
+        required_fields = {
+            "name",
+            "threshold",
+            "minutes",
+            "enabled",
+        }
+
+        if not required_fields.issubset(data):
+            raise ValueError("Missing required rule settings")
+
         name = data["name"]
-        threshold = int(data["threshold"])
-        minutes = int(data["minutes"])
+        threshold = data["threshold"]
+        minutes = data["minutes"]
 
         if not isinstance(data["enabled"], bool):
             raise ValueError("Enabled must be a boolean")

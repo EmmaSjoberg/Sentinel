@@ -1,6 +1,7 @@
 import { state } from "../state.js";
 import { caseStatuses } from "../config.js";
-import { getElement, escapeHtml, formatDate } from "../utils.js";
+
+import { getElement, escapeHtml, formatDate, notify } from "../utils.js";
 
 import {
   renderPanel,
@@ -48,17 +49,26 @@ function renderAlertDetails(alert) {
         </label>
       </p>
 
-      <textarea id="notes">${escapeHtml(alert.notes)}</textarea>
+      <textarea id="notes" maxlength="4000">${escapeHtml(alert.notes)}</textarea>
 
       <div class="actions">
         <button class="primary" id="saveCase">
           Save case
         </button>
 
+        <button id="downloadReport">
+          Download incident report
+        </button>
+
         <button id="closeCase">
           Back to list
         </button>
       </div>
+
+      <p>
+        Incident reports contain saved case information.
+        Save any changes before downloading.
+      </p>
     `,
   );
 
@@ -111,11 +121,70 @@ export function renderInvestigations() {
   return renderCaseList(investigations, "Open investigations");
 }
 
+/* Incident report download */
+
+async function downloadIncidentReport(button) {
+  const alertId = state.selectedAlertId;
+  const originPage = state.currentPage;
+
+  if (!alertId) {
+    notify("No security case selected.", "error");
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Generating report...";
+
+  try {
+    const response = await fetch(
+      `/api/incidents/${encodeURIComponent(alertId)}/pdf`,
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to generate incident report.");
+    }
+
+    const contentType = response.headers.get("Content-Type") || "";
+
+    if (!contentType.startsWith("application/pdf")) {
+      throw new Error("Invalid incident report format.");
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `sentinel-incident-${alertId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    if (state.currentPage === originPage && state.selectedAlertId === alertId) {
+      notify("Incident report generated.", "success");
+    }
+  } catch (error) {
+    if (state.currentPage === originPage && state.selectedAlertId === alertId) {
+      notify(error.message, "error");
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
 /* Case event handlers */
 
 export function bindCaseEvents(render, postData) {
   const saveButton = getElement("saveCase");
   const closeButton = getElement("closeCase");
+  const reportButton = getElement("downloadReport");
 
   if (saveButton) {
     saveButton.onclick = () =>
@@ -131,5 +200,9 @@ export function bindCaseEvents(render, postData) {
       state.selectedAlertId = null;
       render();
     };
+  }
+
+  if (reportButton) {
+    reportButton.onclick = () => downloadIncidentReport(reportButton);
   }
 }

@@ -1,0 +1,26 @@
+.git
+.github
+.gitignore
+
+.venv
+venv
+**pycache** \*_/**pycache**
+_.pyc
+\*.pyo
+
+.vscode
+.idea
+
+_.db
+_.db-journal
+_.db-wal
+_.db-shm
+
+.env
+.env.\*
+
+tests/
+screenshots/
+runtime/
+
+README.md
